@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Duel 60 Maestro - Seni Rupa</title>
+    <style>
+        :root { --team1: #3498db; --team2: #e67e22; --rope: #7f8c8d; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        #header { background: #2c3e50; color: white; width: 100%; text-align: center; padding: 10px 0; }
+        #arena { width: 100%; height: 180px; background: #fff; position: relative; overflow: hidden; border-bottom: 5px solid #bdc3c7; }
+        #rope { width: 200%; height: 12px; background: repeating-linear-gradient(45deg, #d35400, #d35400 10px, #e67e22 10px, #e67e22 20px); position: absolute; top: 50%; left: -50%; transition: left 0.4s ease-out; z-index: 1; }
+        #flag { width: 20px; height: 40px; background: #c0392b; position: absolute; left: 50%; top: -15px; border-radius: 3px; border: 2px solid white; }
+        .char { font-size: 60px; position: absolute; bottom: 5px; z-index: 2; transition: 0.3s; }
+        #char1 { left: 30px; } #char2 { right: 30px; }
+        #ui-container { padding: 20px; text-align: center; max-width: 800px; width: 95%; }
+        .turn-indicator { font-size: 1.1rem; font-weight: bold; padding: 10px 20px; border-radius: 30px; margin-bottom: 15px; display: inline-block; }
+        .t1-active { background: var(--team1); color: white; }
+        .t2-active { background: var(--team2); color: white; }
+        .question-card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 8px 16px rgba(0,0,0,0.1); border: 2px solid #ddd; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        .btn-opt { padding: 15px; border: 2px solid #34495e; border-radius: 12px; background: white; cursor: pointer; font-size: 1rem; font-weight: bold; }
+        .btn-opt:hover { background: #34495e; color: white; }
+        #progress { margin-top: 10px; font-size: 0.8rem; color: #7f8c8d; }
+    </style>
+</head>
+<body>
+
+<div id="header"><h2>🏆 Turnamen 60 Soal Seni Rupa</h2></div>
+<div id="arena">
+    <div id="rope"><div id="flag"></div></div>
+    <div id="char1" class="char">🔵</div>
+    <div id="char2" class="char">🟠</div>
+</div>
+<div id="ui-container">
+    <div id="turn-display" class="turn-indicator t1-active">KELOMPOK 1</div>
+    <div class="question-card">
+        <h3 id="question-text">Menyiapkan tantangan...</h3>
+        <div id="options-container" class="options"></div>
+        <div id="progress">Soal: 0 / 60</div>
+    </div>
+</div>
+
+<script>
+    const bankSoal = [
+        // PEWARNA KERING (15)
+        { q: "Krayon adalah pewarna yang bersifat...", a: "Kering", b: "Basah", ans: "a" },
+        { q: "Alat warna yang bentuknya seperti pensil tapi isinya warna adalah...", a: "Pensil Warna", b: "Spidol", ans: "a" },
+        { q: "Jika krayon digores ke kertas, warnanya terlihat...", a: "Tebal", b: "Bening", ans: "a" },
+        { q: "Arang bisa digunakan menggambar, warnanya adalah...", a: "Hitam", b: "Biru", ans: "a" },
+        { q: "Kelebihan pewarna kering adalah...", a: "Tidak tumpah", b: "Mudah mengalir", ans: "a" },
+        { q: "Kapur tulis termasuk pewarna kering yang teksturnya...", a: "Berdebu", b: "Berminyak", ans: "a" },
+        { q: "Pensil warna punya ujung yang...", a: "Runcing", b: "Lembek", ans: "a" },
+        { q: "Krayon sulit dihapus karena mengandung...", a: "Lilin/Minyak", b: "Air", ans: "a" },
+        { q: "Mengapa krayon tidak perlu air?", a: "Karena sudah padat", b: "Karena takut basah", ans: "a" },
+        { q: "Saat memakai krayon, tangan kita bisa terasa...", a: "Licin", b: "Basah kuyup", ans: "a" },
+        { q: "Pewarna kering cocok digunakan di...", a: "Kertas", b: "Ember air", ans: "a" },
+        { q: "Pensil warna tidak akan luntur jika terkena...", a: "Sedikit sentuhan", b: "Cat minyak", ans: "a" },
+        { q: "Hasil goresan pensil warna lebih ... daripada krayon.", a: "Halus", b: "Kasar", ans: "a" },
+        { q: "Apa yang terjadi jika krayon ditekan kuat?", a: "Warna lebih gelap", b: "Warna hilang", ans: "a" },
+        { q: "Pewarna kering biasanya berbentuk...", a: "Batangan", b: "Cairan", ans: "a" },
+
+        // MEDIA LEMBARAN (15)
+        { q: "Benda tipis dan datar tempat menggambar disebut...", a: "Media Lembaran", b: "Media Bulat", ans: "a" },
+        { q: "Contoh media lembaran dari pohon adalah...", a: "Kertas", b: "Batu", ans: "a" },
+        { q: "Kain bisa digunakan menggambar karena bentuknya...", a: "Lembaran lentur", b: "Keras kaku", ans: "a" },
+        { q: "Daun kering bisa menjadi media gambar yang...", a: "Alami", b: "Buatan mesin", ans: "a" },
+        { q: "Apa ciri utama kertas?", a: "Datar dan tipis", b: "Berat dan besar", ans: "a" },
+        { q: "Media lembaran yang bening adalah...", a: "Plastik mika", b: "Kertas karton", ans: "a" },
+        { q: "Kertas gambar terasa ... saat diraba.", a: "Halus/Berserat", b: "Berduri", ans: "a" },
+        { q: "Mengapa kita tidak menggambar di air?", a: "Karena bukan lembaran", b: "Karena air berwarna", ans: "a" },
+        { q: "Karton lebih ... daripada kertas biasa.", a: "Tebal", b: "Tipis", ans: "a" },
+        { q: "Kulit kayu yang datar bisa dijadikan media seni oleh suku kuno.", a: "Benar", b: "Salah", ans: "a" },
+        { q: "Tisu adalah lembaran yang sangat...", a: "Tipis dan lembut", b: "Keras dan tajam", ans: "a" },
+        { q: "Media lembaran apa yang bisa sobek?", a: "Kertas", b: "Besi", ans: "a" },
+        { q: "Kertas HVS biasanya berwarna...", a: "Putih", b: "Transparan", ans: "a" },
+        { q: "Kanvas adalah lembaran kain untuk melukis.", a: "Benar", b: "Salah", ans: "a" },
+        { q: "Media lembaran memudahkan kita untuk...", a: "Dibawa dan disimpan", b: "Dimakan", ans: "a" },
+
+        // RINTANG WARNA (15)
+        { q: "Lilin digunakan untuk ... warna air.", a: "Menolak/Merintang", b: "Mengajak", ans: "a" },
+        { q: "Bagian yang digambar lilin akan tetap bersih karena lilin...", a: "Kedap air", b: "Suka basah", ans: "a" },
+        { q: "Krayon putih bisa digunakan untuk rintang warna.", a: "Benar", b: "Salah", ans: "a" },
+        { q: "Jika kertas diberi lilin lalu dicat, warna cat akan...", a: "Minggir/Lari", b: "Masuk ke lilin", ans: "a" },
+        { q: "Apa yang dirasakan jari saat menyentuh bekas lilin?", a: "Licin", b: "Kasar sekali", ans: "a" },
+        { q: "Rintang warna menggunakan dua bahan yang...", a: "Bermusuhan (Minyak & Air)", b: "Bersahabat", ans: "a" },
+        { q: "Kenapa lilin disebut perintang?", a: "Karena menghalangi warna", b: "Karena membantu warna", ans: "a" },
+        { q: "Setelah dicat air, pola rahasia dari lilin akan...", a: "Muncul/Terlihat", b: "Hilang", ans: "a" },
+        { q: "Lilin merintang warna karena mengandung...", a: "Lemak/Minyak", b: "Garam", ans: "a" },
+        { q: "Teknik rintang warna sering dipakai pada...", a: "Batik", b: "Patung batu", ans: "a" },
+        { q: "Warna apa yang paling bagus untuk merintang secara rahasia?", a: "Putih", b: "Hitam", ans: "a" },
+        { q: "Apakah cat minyak bisa merintang air?", a: "Bisa", b: "Tidak", ans: "a" },
+        { q: "Rintang warna membuat karya kita punya...", a: "Pola unik", b: "Lubang", ans: "a" },
+        { q: "Lilin itu padat, tapi jika dipanaskan jadi...", a: "Cair", b: "Hilang", ans: "a" },
+        { q: "Cairan perintang warna pada batik disebut...", a: "Malam", b: "Siang", ans: "a" },
+
+        // BAHAN LUNAK (15)
+        { q: "Bahan yang mudah ditekan dan dibentuk disebut...", a: "Bahan Lunak", b: "Bahan Keras", ans: "a" },
+        { q: "Contoh bahan lunak alami dari tanah adalah...", a: "Tanah Liat", b: "Pasir", ans: "a" },
+        { q: "Plastisin adalah bahan lunak yang warnanya...", a: "Warni-warni", b: "Hanya satu", ans: "a" },
+        { q: "Jika bahan lunak ditarik, ia akan menjadi...", a: "Panjang", b: "Pendek", ans: "a" },
+        { q: "Slime termasuk contoh bahan...", a: "Lunak dan kenyal", b: "Keras dan tajam", ans: "a" },
+        { q: "Tanah liat bisa menjadi keras jika...", a: "Dibakar/Dijemur", b: "Diberi air terus", ans: "a" },
+        { q: "Apa yang kita gunakan untuk membentuk bahan lunak?", a: "Tangan/Jari", b: "Sumpit makan", ans: "a" },
+        { q: "Bahan lunak bisa dibuat menjadi bentuk 3D seperti...", a: "Patung hewan", b: "Garis lurus", ans: "a" },
+        { q: "Plastisin tidak akan kering walau didiamkan. Benar?", a: "Benar", b: "Salah", ans: "a" },
+        { q: "Adonan tepung (Playdough) aman dimainkan karena...", a: "Bahan makanan", b: "Bahan besi", ans: "a" },
+        { q: "Mengapa kita suka menekan bahan lunak?", a: "Karena lentur", b: "Karena kaku", ans: "a" },
+        { q: "Bubur kertas adalah contoh bahan lunak buatan.", a: "Benar", b: "Salah", ans: "a" },
+        { q: "Bahan lunak punya sifat 'Plastis', artinya...", a: "Mudah diubah bentuk", b: "Mudah patah", ans: "a" },
+        { q: "Apa yang terjadi jika tanah liat kekurangan air?", a: "Pecah/Retak", b: "Mencair", ans: "a" },
+        { q: "Bahan lunak mengajarkan kita untuk sabar ... bentuk.", a: "Menyusun", b: "Melihat", ans: "a" }
+    ];
+
+    let ropePos = -50; 
+    let currentTurn = 1;
+    let questions = [...bankSoal].sort(() => Math.random() - 0.5).slice(0, 60);
+    let currentIdx = 0;
+
+    function renderQuestion() {
+        if(currentIdx >= questions.length) { checkWinner(); return; }
+        const qData = questions[currentIdx];
+        document.getElementById('turn-display').innerText = `GILIRAN: KELOMPOK ${currentTurn}`;
+        document.getElementById('turn-display').className = `turn-indicator ${currentTurn === 1 ? 't1-active' : 't2-active'}`;
+        document.getElementById('progress').innerText = `Soal: ${currentIdx + 1} / ${questions.length}`;
+        document.getElementById('question-text').innerText = qData.q;
+        document.getElementById('options-container').innerHTML = `
+            <button class="btn-opt" onclick="submitAns('a')">${qData.a}</button>
+            <button class="btn-opt" onclick="submitAns('b')">${qData.b}</button>
+        `;
+    }
+
+    function submitAns(choice) {
+        if(choice === questions[currentIdx].ans) {
+            ropePos += (currentTurn === 1 ? -6 : 6);
+        } else {
+            ropePos += (currentTurn === 1 ? 2 : -2); // Penalti kecil
+        }
+        updateRope();
+        currentIdx++;
+        currentTurn = currentTurn === 1 ? 2 : 1;
+        renderQuestion();
+    }
+
+    function updateRope() {
+        ropePos = Math.max(-95, Math.min(-5, ropePos));
+        document.getElementById('rope').style.left = ropePos + '%';
+    }
+
+    function checkWinner() {
+        let msg = ropePos < -50 ? "KELOMPOK 1 MENANG! 🏆" : (ropePos > -50 ? "KELOMPOK 2 MENANG! 🏆" : "SERI! 🤝");
+        document.getElementById('ui-container').innerHTML = `<h2>GAME SELESAI</h2><h1>${msg}</h1><button onclick="location.reload()" class="btn-opt">Main Lagi</button>`;
+    }
+
+    renderQuestion();
+</script>
+
+</body>
+</html>
